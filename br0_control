@@ -1,0 +1,45 @@
+#!/bin/bash
+#
+# Script to start/stop the br0 bridge interface for KVM/QEMU.
+#
+# USAGE: sudo /home/al/scripts/br0_control {start|stop}
+#
+# NOTE: Wireless (wlo1) cannot be trivially added to a standard bridge.
+# This script creates the empty bridge 'br0' for VMs to connect to,
+# allowing you to configure the network (e.g., NAT, routing) inside
+# virt-manager's connection settings.
+
+BRIDGE_IF="br0"
+
+if [ "$EUID" -ne 0 ]; then
+    echo "This script must be run with sudo or as root."
+    exit 1
+fi
+
+if [ "$1" == "start" ]; then
+    echo "--- Starting bridge $BRIDGE_IF ---"
+
+    # 1. Add the bridge interface
+    ip link add $BRIDGE_IF type bridge
+
+    # 2. Bring the bridge interface up
+    ip link set $BRIDGE_IF up
+
+    echo "Bridge $BRIDGE_IF created and is up. Use 'ip a' to confirm."
+
+elif [ "$1" == "stop" ]; then
+    echo "--- Stopping bridge $BRIDGE_IF ---"
+
+    # 1. Bring the bridge interface down
+    ip link set $BRIDGE_IF down
+
+    # 2. Delete the bridge interface
+    ip link delete $BRIDGE_IF type bridge
+
+    echo "Bridge $BRIDGE_IF stopped and deleted."
+
+else
+    echo "Usage: sudo $0 {start|stop}"
+    exit 1
+fi
+
